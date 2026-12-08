@@ -2969,7 +2969,7 @@
     <string name="update_status_uptodate">You\'re on the latest build.</string>
     <string name="update_status_downloading">Downloading %1$s…</string>
     <string name="update_status_installing">Installing %1$s…</string>
-    <string name="update_status_waiting">Version %1$s is ready. Tap Update in the Android prompt or the notification.</string>
+    <string name="update_status_waiting">Version %1$s is downloaded. Tap Install update, then Update in the Android prompt.</string>
     <string name="update_fail_offline">Couldn\'t reach the update server. Check your connection, and that the Selfband repo is public.</string>
     <string name="update_fail_download">The download didn\'t finish. It will retry at the next check.</string>
     <string name="update_fail_checksum">The download didn\'t match its checksum, so it was discarded.</string>
@@ -3009,4 +3009,7 @@
     <string name="activity_effort_what_body">Effort is how hard your heart has worked today, from 0 (resting) to 100 (an all-out day). It only counts minutes when your heart rate is well above resting. The first minutes count the most, so a few brisk minutes can already show 10 to 20, and getting from 80 to 90 takes hours of hard work. It uses your age (Settings, Profile) to estimate your maximum heart rate.</string>
     <string name="activity_effort_bands">Resting under 5 · Light 5 to 47 · Moderate 48 to 66 · Hard 67 to 85 · All out 86 and up</string>
     <string name="activity_steps_estimated">Steps (est.)</string>
+    <string name="update_status_permission">Version %1$s is downloaded. Android needs your OK first: tap Allow installs, switch on Allow from this source, then come back.</string>
+    <string name="update_allow_installs">Allow installs</string>
+    <string name="update_install_now">Install update</string>
 </resources>

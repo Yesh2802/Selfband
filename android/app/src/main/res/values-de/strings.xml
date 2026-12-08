@@ -2953,7 +2953,7 @@
     <string name="update_status_uptodate">Du hast die neueste Version.</string>
     <string name="update_status_downloading">Lade %1$s herunter…</string>
     <string name="update_status_installing">Installiere %1$s…</string>
-    <string name="update_status_waiting">Version %1$s ist bereit. Tippe in der Android-Abfrage oder der Mitteilung auf Aktualisieren.</string>
+    <string name="update_status_waiting">Version %1$s ist heruntergeladen. Tippe auf Update installieren und dann in der Android-Abfrage auf Aktualisieren.</string>
     <string name="update_fail_offline">Update-Server nicht erreichbar. Prüfe deine Verbindung und ob das Selfband-Repo öffentlich ist.</string>
     <string name="update_fail_download">Der Download wurde nicht abgeschlossen. Beim nächsten Check wird es erneut versucht.</string>
     <string name="update_fail_checksum">Der Download passte nicht zur Prüfsumme und wurde verworfen.</string>
@@ -2993,4 +2993,7 @@
     <string name="activity_effort_what_body">Anstrengung zeigt, wie hart dein Herz heute gearbeitet hat, von 0 (Ruhe) bis 100 (ein maximaler Tag). Gezählt werden nur Minuten, in denen dein Puls deutlich über dem Ruhepuls liegt. Die ersten Minuten zählen am meisten, deshalb zeigen schon ein paar zügige Minuten 10 bis 20, und von 80 auf 90 braucht es Stunden harter Arbeit. Dein Alter (Einstellungen, Profil) wird genutzt, um deinen Maximalpuls zu schätzen.</string>
     <string name="activity_effort_bands">Ruhend unter 5 · Leicht 5 bis 47 · Mittel 48 bis 66 · Hart 67 bis 85 · Maximal ab 86</string>
     <string name="activity_steps_estimated">Schritte (geschätzt)</string>
+    <string name="update_status_permission">Version %1$s ist heruntergeladen. Android braucht zuerst dein OK: Tippe auf Installation erlauben, aktiviere Dieser Quelle vertrauen und komm zurück.</string>
+    <string name="update_allow_installs">Installation erlauben</string>
+    <string name="update_install_now">Update installieren</string>
 </resources>

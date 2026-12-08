@@ -75,7 +75,11 @@ object SelfUpdater {
         data class UpToDate(val versionName: String) : State
         data class Downloading(val versionName: String) : State
         data class Installing(val versionName: String) : State
-        data class WaitingForYou(val versionName: String) : State
+        /** Downloaded and handed to Android, which wants a tap. [confirm] opens Android's install prompt;
+         *  it is started from the App updates screen, because Android blocks it from the background. */
+        data class WaitingForYou(val versionName: String, val confirm: Intent? = null) : State
+        /** Downloaded, but Android has not yet allowed Selfband to install apps. */
+        data class NeedsPermission(val versionName: String) : State
         data class Failed(val reason: Reason) : State
     }
 
@@ -189,6 +193,11 @@ object SelfUpdater {
             record(app, "failed:checksum")
             return@withLock
         }
+        if (!canInstall(app)) {
+            _state.value = State.NeedsPermission(manifest.versionName)
+            record(app, "permission:${manifest.versionName}")
+            return@withLock
+        }
         _state.value = State.Installing(manifest.versionName)
         record(app, "installing:${manifest.versionName}")
         val started = withContext(Dispatchers.IO) { runCatching { install(app, apk, manifest) }.isSuccess }
@@ -198,7 +207,11 @@ object SelfUpdater {
         }
     }
 
-    private fun fetchManifest(): Manifest? = runCatching {
+    /** Whether Android lets Selfband install apps ("Install unknown apps" for Selfband). */
+    fun canInstall(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ctx.packageManager.canRequestPackageInstalls()
+
+        private fun fetchManifest(): Manifest? = runCatching {
         val conn = (URL(BASE_URL + MANIFEST).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 15_000
@@ -214,8 +227,10 @@ object SelfUpdater {
 
     private fun download(ctx: Context, m: Manifest): File? = runCatching {
         val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
         val out = File(dir, m.apk)
+        // A retry (after allowing installs, or a second tap) reuses the verified download.
+        if (out.exists() && runCatching { sha256Hex(out) }.getOrNull() == m.sha256) return@runCatching out
+        dir.listFiles()?.forEach { it.delete() }
         val conn = (URL(BASE_URL + m.apk).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 60_000
@@ -255,7 +270,7 @@ object SelfUpdater {
     internal fun onInstallResult(ctx: Context, status: Int, versionName: String, confirm: Intent?) {
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                _state.value = State.WaitingForYou(versionName)
+                _state.value = State.WaitingForYou(versionName, confirm?.let { Intent(it) })
                 record(ctx, "waiting:$versionName")
                 if (confirm != null) {
                     notifyReady(ctx, versionName, Intent(confirm))

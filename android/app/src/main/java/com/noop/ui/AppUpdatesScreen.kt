@@ -20,6 +20,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +35,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import com.noop.BuildConfig
 import com.noop.R
 import com.noop.update.SelfUpdater
@@ -46,6 +51,31 @@ fun AppUpdatesScreen() {
     val state by SelfUpdater.state.collectAsStateWithLifecycle()
     var auto by remember { mutableStateOf(SelfUpdater.autoUpdate(context)) }
     val lastCheck = SelfUpdater.lastCheckMs(context)
+    // Set when the person taps the button, so the install prompt opens straight away once the download
+    // is handed to Android (a background check only posts the notification).
+    var userAsked by remember { mutableStateOf(false) }
+    LaunchedEffect(state) {
+        val waiting = state as? SelfUpdater.State.WaitingForYou
+        if (userAsked && waiting?.confirm != null) {
+            userAsked = false
+            runCatching { context.startActivity(waiting.confirm) }
+        }
+    }
+    // Coming back from Android's "Install unknown apps" page with the permission granted: carry on.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME &&
+                SelfUpdater.state.value is SelfUpdater.State.NeedsPermission &&
+                SelfUpdater.canInstall(context)
+            ) {
+                userAsked = true
+                scope.launch { SelfUpdater.checkAndInstall(context) }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val busy = state is SelfUpdater.State.Checking ||
         state is SelfUpdater.State.Downloading ||
         state is SelfUpdater.State.Installing
@@ -81,15 +111,28 @@ fun AppUpdatesScreen() {
                             style = NoopType.footnote, color = Palette.textTertiary,
                         )
                     }
+                    // One main button that does the next step: install a ready update, let Android allow
+                    // installs, or check. Each opens from this screen, which Android always permits.
+                    val action = primaryAction(state)
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
                             .background(if (busy) Palette.accentMuted else Palette.accent)
-                            .clickable(enabled = !busy) { scope.launch { SelfUpdater.checkAndInstall(context) } }
+                            .clickable(enabled = !busy) {
+                                when (action) {
+                                    UpdateAction.INSTALL -> {
+                                        val confirm = (state as? SelfUpdater.State.WaitingForYou)?.confirm
+                                        val opened = confirm != null && runCatching { context.startActivity(confirm) }.isSuccess
+                                        if (!opened) { userAsked = true; scope.launch { SelfUpdater.checkAndInstall(context) } }
+                                    }
+                                    UpdateAction.ALLOW -> openInstallPermission(context)
+                                    UpdateAction.CHECK -> { userAsked = true; scope.launch { SelfUpdater.checkAndInstall(context) } }
+                                }
+                            }
                             .padding(horizontal = Metrics.space18, vertical = Metrics.space10),
                     ) {
                         Text(
-                            stringResource(R.string.update_check_now),
+                            stringResource(action.label),
                             style = NoopType.subhead.copy(fontWeight = FontWeight.SemiBold),
                             color = if (busy) Palette.accent else Palette.surfaceBase,
                         )
@@ -133,6 +176,7 @@ private fun statusText(state: SelfUpdater.State): String = when (state) {
     is SelfUpdater.State.Downloading -> stringResource(R.string.update_status_downloading, state.versionName)
     is SelfUpdater.State.Installing -> stringResource(R.string.update_status_installing, state.versionName)
     is SelfUpdater.State.WaitingForYou -> stringResource(R.string.update_status_waiting, state.versionName)
+    is SelfUpdater.State.NeedsPermission -> stringResource(R.string.update_status_permission, state.versionName)
     is SelfUpdater.State.Failed -> stringResource(
         when (state.reason) {
             SelfUpdater.Reason.OFFLINE_OR_PRIVATE -> R.string.update_fail_offline
@@ -142,4 +186,29 @@ private fun statusText(state: SelfUpdater.State): String = when (state) {
             SelfUpdater.Reason.INSTALL -> R.string.update_fail_install
         },
     )
+}
+
+internal enum class UpdateAction(val label: Int) {
+    CHECK(R.string.update_check_now),
+    ALLOW(R.string.update_allow_installs),
+    INSTALL(R.string.update_install_now),
+}
+
+internal fun primaryAction(state: SelfUpdater.State): UpdateAction = when (state) {
+    is SelfUpdater.State.WaitingForYou -> UpdateAction.INSTALL
+    is SelfUpdater.State.NeedsPermission -> UpdateAction.ALLOW
+    else -> UpdateAction.CHECK
+}
+
+/** Android's per-app "Install unknown apps" switch for Selfband. */
+private fun openInstallPermission(context: android.content.Context) {
+    val intent = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+        android.content.Intent(
+            android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            android.net.Uri.parse("package:" + context.packageName),
+        )
+    } else {
+        android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)
+    }
+    runCatching { context.startActivity(intent) }
 }
