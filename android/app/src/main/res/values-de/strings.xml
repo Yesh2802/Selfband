@@ -2963,4 +2963,20 @@
     <string name="update_ready_body">Tippe, um das Update zu installieren.</string>
     <string name="update_done_title">Auf Selfband %1$s aktualisiert</string>
     <string name="update_done_body">Tippe, um die neue Version zu öffnen.</string>
+    <string name="sleep_hero_title">Schlafwert</string>
+    <string name="sleep_hero_asleep">geschlafen</string>
+    <string name="sleep_swipe_hint">Nach links oder rechts wischen, um andere Nächte zu sehen</string>
+    <string name="range_7d">7T</string>
+    <string name="range_30d">30T</string>
+    <string name="range_90d">90T</string>
+    <string name="range_average">Durchschnitt über %1$d Tage</string>
+    <string name="range_hold_hint">Diagramm gedrückt halten, um einen einzelnen Tag zu sehen</string>
+    <string name="activity_subtitle">Wie viel du dich bewegt hast und deine letzten Einheiten.</string>
+    <string name="activity_effort">Belastung</string>
+    <string name="activity_steps">Schritte</string>
+    <string name="activity_calories">Aktive Kalorien</string>
+    <string name="activity_recent">Letzte Trainings</string>
+    <string name="activity_no_workouts">Noch keine Trainings. Sie erscheinen hier, sobald das Band synchronisiert oder du eines einträgst.</string>
+    <string name="activity_all_workouts">Alle Trainings</string>
+    <string name="activity_today_effort">Heute</string>
 </resources>

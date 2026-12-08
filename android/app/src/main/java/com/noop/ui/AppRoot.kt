@@ -153,6 +153,8 @@ internal enum class Destination(
 
     // Group: Activity
     Workouts("workouts", R.string.nav_workouts, Icons.Filled.FitnessCenter),
+    // Selfband: the Activity tab (today's movement, charts, recent workouts) in front of Workouts.
+    Activity("activity", R.string.nav_activity, Icons.Filled.FitnessCenter),
     Trends("trends", R.string.nav_trends, Icons.AutoMirrored.Filled.TrendingUp),
 
     // Group: Insight
@@ -716,6 +718,9 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 composable(Destination.Automations.route) { AutomationsScreen(viewModel) }
                 composable(Destination.SmartAlarm.route) { SmartAlarmScreen(viewModel) }
                 composable(Destination.Workouts.route) { WorkoutsScreen(viewModel) }
+                composable(Destination.Activity.route) {
+                    ActivityHubScreen(viewModel, onOpenWorkouts = { nav.navigate(Destination.Workouts.route) })
+                }
                 composable(Destination.Intelligence.route) { IntelligenceScreen(viewModel) }
 
                 // --- Placeholder routes (later waves fill these in) ---
@@ -1115,9 +1120,9 @@ internal val barLeadingTabs = listOf(
     BarTab(Destination.Sleep, Icons.Filled.Bedtime, R.string.nav_sleep),
 )
 
-/** Selfband: Activity opens the workouts screen; the "You" slot (the More page) is appended by the bar. */
+/** Selfband: Activity opens the Activity hub; the "You" slot (the More page) is appended by the bar. */
 internal val barTrailingTabs = listOf(
-    BarTab(Destination.Workouts, Icons.Filled.FitnessCenter, R.string.nav_activity),
+    BarTab(Destination.Activity, Icons.Filled.FitnessCenter, R.string.nav_activity),
 )
 
 /** Coach is not a Selfband tab, so the trailing tabs no longer depend on the Coach setting. */

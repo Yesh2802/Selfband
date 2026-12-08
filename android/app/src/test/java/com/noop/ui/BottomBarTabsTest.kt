@@ -31,7 +31,7 @@ class BottomBarTabsTest {
     @Test
     fun theBarCarriesTheSelfbandTabs() {
         assertEquals(
-            listOf(Destination.Today, Destination.Sleep, Destination.Workouts),
+            listOf(Destination.Today, Destination.Sleep, Destination.Activity),
             barTabs.map { it.dest },
         )
     }

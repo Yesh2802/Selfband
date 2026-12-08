@@ -78,3 +78,46 @@ class ScreenshotTour {
         }
     }
 }
+
+/** Same tour on a very tall virtual screen, so each tab is captured top to bottom in one image. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h2600dp-night-xxhdpi")
+class TallScreenshotTour {
+    @get:Rule val rule = createEmptyComposeRule()
+
+    @Test
+    fun tour() {
+        assumeTrue(System.getenv("SELFBAND_SCREENSHOTS") == "1")
+        NoopPrefs.of(RuntimeEnvironment.getApplication()).edit()
+            .putBoolean(NoopPrefs.KEY_ONBOARDED, true)
+            .putString(NoopPrefs.KEY_ACCEPTED_TERMS_VERSION, Terms.CURRENT_VERSION)
+            .putString(NoopPrefs.KEY_LAST_SEEN_CHANGELOG, AppChangelog.CURRENT_VERSION)
+            .commit()
+        rule.mainClock.autoAdvance = false
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        fun settle(ms: Long) {
+            rule.mainClock.advanceTimeBy(ms)
+            ShadowLooper.idleMainLooper(ms, TimeUnit.MILLISECONDS)
+        }
+        fun shot(name: String) {
+            settle(1_500)
+            var bmp: Bitmap? = null
+            scenario.onActivity { act ->
+                val v = act.window.decorView
+                bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }
+            }
+            val dir = File("build/screenshots").apply { mkdirs() }
+            File(dir, "$name.png").outputStream().use { bmp!!.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        settle(5_000)
+        shot("tall_today")
+        for (label in listOf("Sleep", "Activity")) {
+            runCatching { rule.onNodeWithContentDescription(label, useUnmergedTree = true).performClick() }
+            settle(2_000)
+            // Room loads run on background threads: give them real time, then let Compose catch up.
+            repeat(30) { Thread.sleep(300); settle(200) }
+            shot("tall_${label.lowercase()}")
+        }
+    }
+}
