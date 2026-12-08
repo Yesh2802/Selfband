@@ -64,11 +64,7 @@
          request READ_CALL_LOG and never reads incoming numbers, contacts, or call history. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
 
-    <!-- K4: Coach voice input. The on-device SpeechRecognizer transcribes the user's spoken
-         question locally; only the resulting TEXT ever reaches the AI provider (via the same
-         channel a typed question uses). Requested at runtime, only when the user taps the mic
-         button in the Coach composer. No audio leaves the device. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Selfband: no RECORD_AUDIO; Coach voice input is not part of Selfband. -->
     <!-- K14: haptic feedback (vibration) when a Coach reply arrives. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -251,19 +247,9 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice|location" />
 
-        <!-- Wrist alerts: this is what makes NOOP appear in Android's Notification Access list. The
-             system binds it (guarded by BIND_NOTIFICATION_LISTENER_SERVICE) only after the user grants
-             access; it reads which app posted a notification — never the content — to buzz the strap,
-             gated by the Notifications-screen settings. Does nothing until access is granted + enabled. -->
-        <service
-            android:name="com.noop.notif.NoopNotificationListener"
-            android:label="NOOP wrist alerts"
-            android:exported="false"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
+        <!-- Selfband: no NotificationListenerService. Play Protect blocks sideloaded apps that declare
+             one, so the per-app wrist alerts it powered are not part of Selfband. Call buzzes use the
+             phone-state broadcast instead and still work. -->
 
         <!-- Home-screen widget (today's recovery + live HR + strap battery). exported=true is
              required so the launcher can deliver APPWIDGET_UPDATE; it renders only from our own

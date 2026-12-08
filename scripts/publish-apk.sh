@@ -13,7 +13,14 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 work="${TMPDIR:-/tmp}/selfband-apk-builds"
 
 cd "$repo/android"
-./gradlew --no-daemon -q assembleFullRelease -PstagingRelease
+# Selfband builds are signed with the private release key (android/keystore.properties + the keystore
+# it names, both git-ignored). Refuse to publish without it: a build signed with any other key cannot
+# update an installed copy, and a public test key is what Play Protect flags.
+if [ ! -f keystore.properties ]; then
+  echo "No android/keystore.properties: restore the Selfband release key before publishing." >&2
+  exit 1
+fi
+./gradlew --no-daemon -q assembleFullRelease
 apk_src="app/build/outputs/apk/full/release/app-full-release.apk"
 
 code="$(sed -nE 's/^\s*versionCode = ([0-9]+).*/\1/p' app/build.gradle.kts | head -1)"

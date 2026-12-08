@@ -3021,4 +3021,5 @@
     <string name="onboarding_background_point_updates">Update checks run every 6 hours and wait while your phone battery is low.</string>
     <string name="onboarding_background_point_dialog">Android will ask to let Selfband always run in the background and may warn about battery. That is its standard wording for any app. Tap Allow.</string>
     <string name="keep_alive_needed_generic">Android can stop background apps to save battery, which can make Selfband miss overnight sleep and recovery data. Tap Allow to keep it running. It adds no extra work; it only stops Android cutting the overnight sync short.</string>
+    <string name="notif_app_alerts_unavailable">Buzzes for other apps\' notifications are not part of Selfband: they need Android\'s notification-reader access, which makes Play Protect block the app when it is installed from a file. Call buzzes and daily reports below still work.</string>
 </resources>

@@ -83,6 +83,9 @@ import java.util.Calendar
 // Delivery requires a NotificationListenerService with Notification Access granted — the
 // behaviour card deep-links to Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS for that.
 
+/** Selfband ships without the notification-reader service (see the manifest), so app alerts are off. */
+internal const val WRIST_APP_ALERTS_AVAILABLE = false
+
 // MARK: - Domain model (mirrors NotificationSettingsStore.swift)
 
 /** Haptic pattern fired on the strap; only the repeat count varies. */
@@ -271,8 +274,19 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
         title = uiString(R.string.l10n_notifications_settings_screen_notifications_753a22b2),
         subtitle = "Buzz your strap when these apps notify you. Everything runs on this device.",
     ) {
+        // Selfband: per-app wrist alerts need Android's notification-reader service, which makes Play
+        // Protect block the app when it is installed from a file. Selfband leaves the reader out, so
+        // the app-alert cards are replaced by a short note; call buzzes and reports are unaffected.
+        if (!WRIST_APP_ALERTS_AVAILABLE) {
+            NoopCard {
+                Text(
+                    uiString(R.string.notif_app_alerts_unavailable),
+                    style = NoopType.footnote, color = Palette.textSecondary,
+                )
+            }
+        }
         // MARK: Master card
-        AlertSection(
+        if (WRIST_APP_ALERTS_AVAILABLE) AlertSection(
             icon = Icons.Filled.NotificationsActive,
             title = uiString(R.string.l10n_notifications_settings_screen_wrist_alerts_75581d51),
             blurb = "When on, NOOP taps your wrist for the apps you pick below, so you can leave " +
@@ -315,7 +329,8 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
         }
 
         CallsCard(
-            masterEnabled = masterEnabled,
+            masterEnabled = masterEnabled || !WRIST_APP_ALERTS_AVAILABLE,
+            showVoip = WRIST_APP_ALERTS_AVAILABLE,
             callsEnabled = callsEnabled,
             phoneCallsEnabled = phoneCallsEnabled,
             voipCallsEnabled = voipCallsEnabled,
@@ -361,7 +376,7 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
 
         // #1115 follow-up: buzz the strap when the phone's native Clock fires a timer or alarm
         // (CATEGORY_ALARM, any clock app). Android-only — iOS can't observe another app's notifications.
-        AlertSection(
+        if (WRIST_APP_ALERTS_AVAILABLE) AlertSection(
             icon = Icons.Filled.Alarm,
             title = uiString(R.string.notif_timer_alarm_title),
             blurb = "Buzz your wrist when your phone's Clock app finishes a timer or rings an alarm.",
@@ -388,7 +403,7 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
         // control that now works.
 
         // MARK: Category cards
-        activeCategories.forEach { cat ->
+        if (WRIST_APP_ALERTS_AVAILABLE) activeCategories.forEach { cat ->
             CategoryCard(
                 category = cat,
                 apps = appsIn(cat),
@@ -409,7 +424,7 @@ fun NotificationsSettingsScreen(vm: AppViewModel) {
         }
 
         // MARK: Behaviour card
-        AlertSection(
+        if (WRIST_APP_ALERTS_AVAILABLE) AlertSection(
             icon = Icons.Filled.Tune,
             title = uiString(R.string.l10n_notifications_settings_screen_behaviour_171ca038),
             blurb = "Fine-tune when alerts reach your wrist.",
@@ -540,6 +555,7 @@ private fun strapPillTone(live: com.noop.ble.LiveState): StrandTone = when {
 @Composable
 private fun CallsCard(
     masterEnabled: Boolean,
+    showVoip: Boolean = true,
     callsEnabled: Boolean,
     phoneCallsEnabled: Boolean,
     voipCallsEnabled: Boolean,
@@ -602,8 +618,8 @@ private fun CallsCard(
                         modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
                     )
                 }
-                RowDivider()
-                FormToggleRow(
+                if (showVoip) RowDivider()
+                if (showVoip) FormToggleRow(
                     label = uiString(R.string.l10n_notifications_settings_screen_voip_calls_96c5a102),
                     help = "Detects call-style notifications from known calling apps.",
                     checked = voipCallsEnabled,

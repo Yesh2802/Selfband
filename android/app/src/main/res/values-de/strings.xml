@@ -3005,4 +3005,5 @@
     <string name="onboarding_background_point_updates">Update-Prüfungen laufen alle 6 Stunden und warten, solange der Handy-Akku schwach ist.</string>
     <string name="onboarding_background_point_dialog">Android fragt, ob Selfband immer im Hintergrund laufen darf, und warnt eventuell vor Akkuverbrauch. Das ist der Standardtext für jede App. Tippe auf Zulassen.</string>
     <string name="keep_alive_needed_generic">Android kann Hintergrund-Apps beenden, um Akku zu sparen. Dann fehlen Selfband eventuell Schlaf- und Erholungsdaten der Nacht. Tippe auf Zulassen. Das erzeugt keine zusätzliche Arbeit, es verhindert nur, dass Android die nächtliche Synchronisierung abbricht.</string>
+    <string name="notif_app_alerts_unavailable">Vibrationen für Benachrichtigungen anderer Apps sind nicht Teil von Selfband: Sie bräuchten Androids Benachrichtigungszugriff, wegen dem Play Protect die App bei Installation aus einer Datei blockiert. Anruf-Vibrationen und tägliche Berichte unten funktionieren weiter.</string>
 </resources>
