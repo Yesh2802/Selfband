@@ -47,6 +47,8 @@ object SelfUpdater {
 
     /** Public files on the repo's apk-builds branch (the repo must be public for this to work). */
     const val BASE_URL = "https://raw.githubusercontent.com/Yesh2802/Selfband/apk-builds/"
+    const val API_MANIFEST_URL =
+        "https://api.github.com/repos/Yesh2802/Selfband/contents/latest.json?ref=apk-builds"
     private const val MANIFEST = "latest.json"
 
     private const val PREFS = "selfband_update"
@@ -218,11 +220,21 @@ object SelfUpdater {
     fun canInstall(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ctx.packageManager.canRequestPackageInstalls()
 
-        private fun fetchManifest(): Manifest? = runCatching {
-        val conn = (URL(BASE_URL + MANIFEST).openConnection() as HttpURLConnection).apply {
+    /**
+     * The manifest, read first from GitHub's API (which reflects a publish within about a minute) and,
+     * if that fails or is rate-limited, from the raw file (whose download cache can lag up to 5 minutes).
+     */
+    private fun fetchManifest(): Manifest? =
+        fetchManifestFrom(API_MANIFEST_URL, mapOf("Accept" to "application/vnd.github.raw"))
+            ?: fetchManifestFrom(BASE_URL + MANIFEST, emptyMap())
+
+    private fun fetchManifestFrom(url: String, headers: Map<String, String>): Manifest? = runCatching {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 15_000
             useCaches = false
+            setRequestProperty("Cache-Control", "no-cache")
+            headers.forEach { (k, v) -> setRequestProperty(k, v) }
         }
         try {
             if (conn.responseCode != 200) return@runCatching null
