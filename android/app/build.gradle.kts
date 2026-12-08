@@ -26,8 +26,8 @@ android {
         applicationId = "com.selfband.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -114,6 +114,12 @@ android {
             buildConfigField("String", "TIER", "\"demo\"")
             buildConfigField("boolean", "ENABLE_DEMO", "true")
         }
+    }
+
+    // Selfband: Robolectric needs the merged manifest and resources to launch MainActivity for the
+    // screenshot tour (src/testDemo/.../ScreenshotTour.kt).
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 
     compileOptions {
@@ -300,6 +306,9 @@ dependencies {
     testImplementation("org.xerial:sqlite-jdbc:3.41.2.2") // execute DAO aggregate SQL in plain-JVM tests
     testImplementation("androidx.room:room-testing:$roomVersion") // create a prior DB from exported schemas
     testImplementation("org.robolectric:robolectric:4.13") // run the real Room open/migration in Linux CI (#1803)
+    // Selfband: render Compose screens to PNG under Robolectric native graphics (screenshot review).
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")

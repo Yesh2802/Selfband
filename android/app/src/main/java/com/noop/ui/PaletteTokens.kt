@@ -328,6 +328,8 @@ object AppearancePrefs {
 /** The user's CHROME accent colour (buttons/links/selection/focus). Chrome only — the recovery/strain/
  *  sleep DATA colour worlds are never themed by this. Twin of macOS `AccentColor` (StrandDesign). */
 enum class AccentColor(val storageValue: String, val label: String) {
+    // Selfband: Material You. The accent follows the phone's wallpaper colours (Android 12+).
+    WALLPAPER("wallpaper", "Wallpaper"),
     MINT("mint", "Mint"),
     WHOOP_BLUE("whoopBlue", "WHOOP Blue"),
     CUSTOM("custom", "Custom");
@@ -374,8 +376,25 @@ object AccentPrefs {
     var customHex by mutableStateOf(AccentColor.DEFAULT_CUSTOM_HEX)
         private set
 
+    /** The wallpaper-derived accents (dark / light scheme), or null below Android 12. */
+    var wallpaperDark by mutableStateOf<Color?>(null)
+        private set
+    var wallpaperLight by mutableStateOf<Color?>(null)
+        private set
+
+    /** Wallpaper colours exist from Android 12 (API 31). */
+    val wallpaperSupported: Boolean
+        get() = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+
     fun load(ctx: Context) {
-        color = AccentColor.fromStorage(prefs(ctx).getString(KEY_COLOR, AccentColor.MINT.storageValue))
+        if (wallpaperSupported) {
+            wallpaperDark = androidx.compose.material3.dynamicDarkColorScheme(ctx).primary
+            wallpaperLight = androidx.compose.material3.dynamicLightColorScheme(ctx).primary
+        }
+        // Selfband: a fresh install follows the wallpaper where the phone supports it.
+        val fallback = if (wallpaperSupported) AccentColor.WALLPAPER else AccentColor.MINT
+        color = AccentColor.fromStorage(prefs(ctx).getString(KEY_COLOR, fallback.storageValue))
+        if (color == AccentColor.WALLPAPER && !wallpaperSupported) color = AccentColor.MINT
         customHex = prefs(ctx).getString(KEY_CUSTOM, AccentColor.DEFAULT_CUSTOM_HEX)
             ?: AccentColor.DEFAULT_CUSTOM_HEX
     }

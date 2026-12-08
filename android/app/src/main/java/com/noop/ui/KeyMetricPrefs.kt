@@ -82,8 +82,17 @@ object KeyMetricPrefs {
     }
 
     /** The enabled tiles in display order. An empty/unset string yields the full default order. */
-    fun enabled(context: Context): List<KeyMetric> =
-        decodeEnabled(NoopPrefs.of(context).getString(KEY_LAYOUT, null))
+    fun enabled(context: Context): List<KeyMetric> {
+        val raw = NoopPrefs.of(context).getString(KEY_LAYOUT, null)
+        // Selfband: Charge, Effort and Rest already lead the Today hero, so an uncustomised grid starts
+        // without repeating them. Any saved layout is honoured as-is.
+        if (raw.isNullOrBlank()) return selfbandDefault
+        return decodeEnabled(raw)
+    }
+
+    /** The grid a fresh Selfband install shows: everything except the three hero scores. */
+    val selfbandDefault: List<KeyMetric> =
+        KeyMetric.defaultOrder - setOf(KeyMetric.CHARGE, KeyMetric.EFFORT, KeyMetric.REST)
 
     /** Persist the enabled tiles in order. Disabled tiles are simply omitted from the stored string. */
     fun setEnabled(context: Context, metrics: List<KeyMetric>) {

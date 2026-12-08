@@ -2877,4 +2877,6 @@
     <string name="nav_you">Du</string>
     <string name="more_group_trends">Trends &amp; Einblicke</string>
     <string name="more_group_device">Band &amp; Einstellungen</string>
+    <string name="you_subtitle">Deine Trends, dein Körper und dein Band</string>
+    <string name="today_read_title">Dein Tag</string>
 </resources>

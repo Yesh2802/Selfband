@@ -777,7 +777,8 @@ fun TodayScreen(
     // remember-once idiom the card uses; a resume/recompose re-reads it. (#656)
     val journalReminderOn = remember { NoopPrefs.journalReminderEnabled(context) }
     // S4: the Synthesis card collapses to a one-liner that expands on tap (default collapsed). Mirrors iOS.
-    var synthesisExpanded by remember { mutableStateOf(false) }
+    // Selfband: the day's read opens expanded so the tip is visible at a glance; tap folds it.
+    var synthesisExpanded by remember { mutableStateOf(true) }
     // S5: the Key Metrics grid caps at the first METRICS_COLLAPSED_CAP tiles behind a "Show all metrics"
     // expander, and the Data Sources footer collapses to a single "Synced from: ..." line. Both default
     // collapsed and are NOT persisted, so the home screen reopens compact. Mirrors iOS.
@@ -1483,9 +1484,8 @@ fun TodayScreen(
                         }
                     }
                 }
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    LiquidWordmark()
-                }
+                // Selfband: no wordmark in the header; the gutter keeps the two controls at the edges.
+                Spacer(modifier = Modifier.weight(1f))
                 CustomizeDisc(onClick = { showLayoutEditor = true })
             }
             // The reply to a tap that went nowhere. Wording comes from the BLE layer, the same text
@@ -1697,14 +1697,11 @@ fun TodayScreen(
                             // so the rings + white count-up numbers stay crisp. A rounded 26 corner + a
                             // faint white hairline give it the frosted-glass edge of the iOS liquid heroCard
                             // (heroFill = rgba(13,14,20,.80), stroke white@0.11).
+                            // Selfband: the big Charge ring floats on the sky; Effort and Rest carry their
+                            // own cards (HeroScoreCard), so the hero needs no dark container of its own.
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(
-                                        Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity),
-                                        RoundedCornerShape(LIQUID_HERO_RADIUS),
-                                    )
-                                    .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
                                     .staggeredAppear(stagger),
                             ) {
                                 ScoreHeroRow(
@@ -3057,22 +3054,24 @@ private fun ScoreHeroRow(
             // columns came out different widths — read as "the rings aren't the same size" — and Rest's
             // label had the least room of the three despite REST being the shortest word, which is why it
             // was the one ellipsising to "R…". Three of these plus two gaps is exactly maxWidth.
-            val col = (maxWidth - ringGap * 2) / 3
-            // The 90.dp floor can exceed `col` once the hero is under ~298.dp wide — a small phone, a
-            // split-screen pane, a foldable's cover display. Unbounded, that overflowed the column; bounded,
-            // the ring simply shrinks with its column instead of spilling out of it.
-            val ring = ((maxWidth - ringGap * 2) / 3.1f).coerceIn(90.dp, 112.dp).coerceAtMost(col)
-            Row(
+            // Selfband hero: ONE big Charge ring on top, with Effort and Rest as two cards beneath it.
+            // `col` is the inner width of one card; `ring` is the small card ring; `bigRing` is Charge.
+            val cardGap = 12.dp
+            val cardPad = Metrics.space12
+            val col = (maxWidth - cardGap) / 2 - cardPad * 2
+            val ring = 84.dp.coerceAtMost(col)
+            val bigRing = (maxWidth * 0.52f).coerceIn(150.dp, 210.dp)
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ringGap, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.Top,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Metrics.space16),
             ) {
                 // CHARGE, recovery 0–100, as a GlowRing with the value counting up in the centre. Honest
                 // empty / calibrating overlay; badges its recovery winner.
                 val effortRingTap = onOpenMetric?.let { open -> { open(HERO_EFFORT_METRIC_KEY) } }
                 val restRingTap = onOpenMetric?.let { open -> { open(HERO_REST_METRIC_KEY) } }
                 HeroRingColumn(
-                    modifier = Modifier.width(col),
+                    modifier = Modifier.width(bigRing),
                     domain = DomainTheme.Charge,
                     onInfo = { onScoreInfo(ScoreSection.CHARGE) },
                     onRingTap = onChargeTap,
@@ -3090,7 +3089,7 @@ private fun ScoreHeroRow(
                                 fraction = carried.value / 100.0,
                                 value = carried.value,
                                 tint = Palette.recoveryColor(carried.value),
-                                diameter = ring,
+                                diameter = bigRing,
                                 showsValue = true,
                                 animated = heroVesselsAnimated,
                                 onTap = onChargeTap,
@@ -3100,18 +3099,24 @@ private fun ScoreHeroRow(
                                 fraction = (recovery ?: 0.0) / 100.0,
                                 value = recovery ?: 0.0,
                                 tint = Palette.recoveryColor(recovery ?: 0.0),
-                                diameter = ring,
+                                diameter = bigRing,
                                 showsValue = recovery != null,
                                 animated = heroVesselsAnimated,
                                 onTap = onChargeTap,
                             )
                             // Empty ring + calibrating / no-data overlay (the carried case is above).
-                            if (recovery == null) RingEmptyOverlay(recoveryCalibration, diameter = ring)
+                            if (recovery == null) RingEmptyOverlay(recoveryCalibration, diameter = bigRing)
                         }
                         // No in-ring tap cue: the single tap affordance is the CHARGE-label chevron below
                         // the ring (HeroRingColumn), matching iOS where the in-ring cue was removed.
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(cardGap),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                HeroScoreCard(Modifier.weight(1f), cardPad) {
                 // EFFORT, strain on the gauge, on the user's selected scale, as a GlowRing.
                 HeroRingColumn(
                     modifier = Modifier.width(col),
@@ -3142,6 +3147,8 @@ private fun ScoreHeroRow(
                         if (strain == null) RingNoData(diameter = ring)
                     }
                 }
+                }
+                HeroScoreCard(Modifier.weight(1f), cardPad) {
                 // REST, sleep composite 0–100. Its fixed-width box also anchors the card-level source badge:
                 // the badge may grow leftward, but its trailing edge always matches the Rest ring.
                 Box(modifier = Modifier.width(col)) {
@@ -3183,29 +3190,30 @@ private fun ScoreHeroRow(
                             }
                         }
                     }
-                    if (heroSourceLabel != null) {
-                        SourceBadge(
-                            text = heroSourceLabel,
-                            // #1160: the hero is theme-aware now, so its badge uses the flip-able text token.
-                            tint = Palette.textSecondary,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                // Measure the full label even when it is wider than the Rest ring, then
-                                // let it overflow left while preserving the ring-aligned trailing edge.
-                                .wrapContentWidth(unbounded = true, align = Alignment.End)
-                                // #1502: the box is now the shared column width rather than the ring's,
-                                // so inset by the slack to keep the badge's trailing edge on the RING —
-                                // the alignment this anchor exists for.
-                                .padding(end = ((col - ring) / 2).coerceAtLeast(0.dp))
-                                // Match iOS: centre the pill on the card border, aligned with the Rest ring.
-                                .offset(y = -(Metrics.space16 + Metrics.sourceBadgeHeight / 2))
-                                .semantics { contentDescription = uiString(R.string.l10n_today_screen_source_herosourcelabel_d3363687, heroSourceLabel) },
-                        )
-                    }
+                    // Selfband: the card-level source badge is not drawn on the hero cards.
+                }
+                }
                 }
             }
         }
     }
+}
+
+/** Selfband: the rounded card that holds one secondary hero score (Effort or Rest) under the Charge ring. */
+@Composable
+private fun HeroScoreCard(
+    modifier: Modifier = Modifier,
+    padding: Dp,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(Metrics.cardRadius))
+            .background(Palette.surfaceRaised.copy(alpha = 0.72f))
+            .border(0.5.dp, Palette.hairline.copy(alpha = 0.6f), RoundedCornerShape(Metrics.cardRadius))
+            .padding(padding),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 /**
@@ -3550,7 +3558,7 @@ private fun SynthesisHeroCard(
             ) {
                 InsightCard(
                     modifier = Modifier.fillMaxWidth(),
-                    category = uiString(R.string.today_section_synthesis),
+                    category = uiString(R.string.today_read_title),
                     status = status,
                     detail = detail,
                     // The SYNTHESIS headline reads WHITE (textPrimary), not the recovery/charge colour, the

@@ -1605,7 +1605,10 @@ fun SettingsScreen(
             // colours follow "Chart colours", never this. Custom reveals RGB sliders.
             SettingsFormRow(label = uiString(R.string.l10n_settings_screen_accent)) {
                 SegmentedPillControl(
-                    items = listOf(AccentColor.MINT, AccentColor.WHOOP_BLUE, AccentColor.CUSTOM),
+                    items = listOfNotNull(
+                        AccentColor.WALLPAPER.takeIf { AccentPrefs.wallpaperSupported },
+                        AccentColor.MINT, AccentColor.WHOOP_BLUE, AccentColor.CUSTOM,
+                    ),
                     selection = accentColor,
                     label = { it.label },
                     onSelect = { c ->

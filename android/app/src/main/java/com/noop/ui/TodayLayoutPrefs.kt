@@ -72,7 +72,9 @@ object TodayLayoutPrefs {
 
     /** The explicitly hidden sections in their editor order. Empty/unset means every section is visible. */
     fun hidden(context: Context): List<TodaySection> =
-        decodeHidden(NoopPrefs.of(context).getString(KEY_HIDDEN, null))
+        // Selfband: the beta strap-guided session card starts hidden; Customise can bring it back.
+        NoopPrefs.of(context).getString(KEY_HIDDEN, null)?.let(::decodeHidden)
+            ?: listOf(TodaySection.LIVE_SESSION)
 
     /** Persist the explicit reversible hidden list. */
     fun setHidden(context: Context, sections: List<TodaySection>) {
