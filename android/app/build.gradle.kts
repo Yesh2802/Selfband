@@ -23,11 +23,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.noop.whoop"
+        applicationId = "com.selfband.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 558
-        versionName = "12.1.0"
+        versionCode = 1
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -89,10 +89,9 @@ android {
             // Fork staging release: built with -PstagingRelease (the fork testing-build CI only), the
             // release APK gets its own id/name so it installs BESIDE both the official app and the
             // .debug staging build. A real release (no property) keeps the true com.noop.whoop id.
-            if (isStagingRelease) {
-                applicationIdSuffix = ".staging"
-                versionNameSuffix = "-staging"
-            }
+            // Selfband: personal builds are release builds signed with the committed fork-debug key
+            // (-PstagingRelease) and install as com.selfband.app with no extra suffix, so every
+            // published APK updates the previous one in place.
         }
     }
 

@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.automirrored.filled.Rule
@@ -203,7 +204,7 @@ internal enum class Destination(
 
     // The "More" tab: its own navigated page (mirroring the iOS More tab) that hosts the full
     // grouped destination list. It is NOT itself in any [DrawerGroup] — it's the door to them.
-    More("more", R.string.nav_more, Icons.Filled.MoreHoriz);
+    More("more", R.string.nav_you, Icons.Filled.Person);
 
     companion object {
         /** Resolve the destination owning the current back-stack route (defaults to Today). */
@@ -233,27 +234,22 @@ internal data class DrawerGroup(
 // are NOT listed (they're bottom-bar tabs, exactly as on iOS). Android-only screens (Vital Signs, Wake
 // Window, Notifications, Devices) are slotted into the matching iOS group.
 internal val drawerGroups: List<DrawerGroup> = listOf(
-    DrawerGroup("Insights", R.string.more_group_insights, listOf(
-        // Coach is a bottom-bar tab now and is deliberately absent here, matching iOS: "K3: Coach
-        // promoted to a top-level tab — no longer listed under More." Leaving it would have put the
-        // same destination in two places at once, which is the duplication the note above says this
-        // list exists to avoid. (#2218)
-        Destination.InsightsHub, Destination.Intelligence,
-        Destination.Insights, Destination.Explore, Destination.Compare,
+    // Selfband: the "You" page. Screens cut from Selfband (Coach, Breathe, Intervals, Automations,
+    // Lab Book, Fused Record, Apple Health, Test Centre, Limitations) keep their routes so they can be
+    // brought back by listing them here again; Test Centre stays reachable from Settings > Advanced.
+    DrawerGroup("Trends", R.string.more_group_trends, listOf(
+        Destination.Trends, Destination.Insights, Destination.InsightsHub,
+        Destination.Intelligence, Destination.Explore, Destination.Compare,
     ), defaultExpanded = true),
     DrawerGroup("Body", R.string.more_group_body, listOf(
-        Destination.Live, Destination.Workouts, Destination.Health, Destination.VitalSigns,
-        Destination.LabBook, Destination.Stress, Destination.Breathe, Destination.Intervals,
-        Destination.Rhythm,
+        Destination.Live, Destination.Health, Destination.VitalSigns,
+        Destination.Stress, Destination.Hydration, Destination.Rhythm,
     ), defaultExpanded = true),
-    DrawerGroup("Data", R.string.more_group_data, listOf(
-        Destination.FusedRecord, Destination.AppleHealth, Destination.DataSources,
-        Destination.BackupSync, Destination.Devices, Destination.NoopLimitations,
-    ), defaultExpanded = false),
-    DrawerGroup("App", R.string.more_group_app, listOf(
-        Destination.Automations, Destination.SmartAlarm, Destination.Notifications,
-        Destination.TestCentre, Destination.PowerSaving, Destination.Settings,
-    ), defaultExpanded = false),
+    DrawerGroup("Device", R.string.more_group_device, listOf(
+        Destination.Devices, Destination.SmartAlarm, Destination.Notifications,
+        Destination.PowerSaving, Destination.DataSources, Destination.BackupSync,
+        Destination.Settings,
+    ), defaultExpanded = true),
 )
 
 /** The headers open by default at first run, derived from [drawerGroups.defaultExpanded] (Insights +
@@ -1109,31 +1105,17 @@ internal data class BarTab(val dest: Destination, val icon: ImageVector, @String
  *  More is special-cased (it opens the sheet rather than a route), so it is appended at the call site. */
 internal val barLeadingTabs = listOf(
     BarTab(Destination.Today, Icons.Outlined.GridView, R.string.nav_today),
-    // chart.line.uptrend.xyaxis on iOS — the rising-trend glyph, not a flat bar chart.
-    BarTab(Destination.Trends, Icons.AutoMirrored.Filled.TrendingUp, R.string.nav_trends),
-)
-/**
- * The trailing tabs, as shipped. [barTrailingTabsFor] is what the bar actually draws: Coach is
- * conditional, so this list is the full set rather than the visible one.
- */
-internal val barTrailingTabs = listOf(
     BarTab(Destination.Sleep, Icons.Filled.Bedtime, R.string.nav_sleep),
-    // #2218: Coach was promoted to a top-level tab on iOS and this side did not follow, so it sat in
-    // the More list while the comment above claimed the two bars matched. AutoAwesome is the sparkles
-    // glyph iOS uses, and the same one the More row already shows, so the entry a wearer has learned
-    // keeps its face when it moves up.
-    BarTab(Destination.Coach, Icons.Filled.AutoAwesome, R.string.nav_coach),
 )
 
-/**
- * The trailing tabs to draw for a given Coach setting.
- *
- * A function rather than a filter written inline at the bar so the Kotlin unit tests can assert the
- * two shapes directly, and so every surface that needs "which tabs are there" agrees by construction
- * instead of by two copies of the same predicate.
- */
-internal fun barTrailingTabsFor(coachEnabled: Boolean): List<BarTab> =
-    if (coachEnabled) barTrailingTabs else barTrailingTabs.filterNot { it.dest == Destination.Coach }
+/** Selfband: Activity opens the workouts screen; the "You" slot (the More page) is appended by the bar. */
+internal val barTrailingTabs = listOf(
+    BarTab(Destination.Workouts, Icons.Filled.FitnessCenter, R.string.nav_activity),
+)
+
+/** Coach is not a Selfband tab, so the trailing tabs no longer depend on the Coach setting. */
+@Suppress("UNUSED_PARAMETER")
+internal fun barTrailingTabsFor(coachEnabled: Boolean): List<BarTab> = barTrailingTabs
 
 @Composable
 private fun GlassBottomBar(
@@ -1203,8 +1185,8 @@ private fun GlassBottomBar(
                     )
                 }
                 BarSlot(
-                    icon = Icons.Filled.MoreHoriz,
-                    label = stringResource(R.string.nav_more),
+                    icon = Icons.Filled.Person,
+                    label = stringResource(R.string.nav_you),
                     // Selected on the More page itself, and also kept lit whenever the current screen is
                     // one reached THROUGH More (i.e. not one of the bar's own tabs) — so drilling into
                     // any grouped destination still reads as "you're in More", never "nowhere".
@@ -1277,7 +1259,6 @@ private val quickActions: List<QuickAction> = listOf(
     QuickAction(R.string.action_live_hr, Destination.Live.icon, Destination.Live.route),
     QuickAction(R.string.action_start_workout, Icons.Filled.FitnessCenter, Destination.Workouts.route),
     QuickAction(R.string.action_log_journal, Icons.Filled.Edit, Destination.Insights.route),
-    QuickAction(R.string.action_breathe, Icons.Filled.Air, Destination.Breathe.route),
 )
 
 // MARK: - Navigation motion (README §Motion)

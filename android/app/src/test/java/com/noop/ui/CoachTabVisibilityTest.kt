@@ -20,29 +20,13 @@ import org.robolectric.RuntimeEnvironment
  */
 class CoachTabVisibilityTest {
 
+    /** Selfband removed the Coach tab, so the Coach setting must not change the bar. */
     @Test
-    fun `coach enabled keeps the shipped trailing tabs`() {
+    fun `coach setting never adds a coach tab`() {
         assertEquals(barTrailingTabs, barTrailingTabsFor(coachEnabled = true))
+        assertEquals(barTrailingTabs, barTrailingTabsFor(coachEnabled = false))
+        assertFalse(barTrailingTabs.any { it.dest == Destination.Coach })
     }
-
-    @Test
-    fun `coach disabled drops the coach tab and nothing else`() {
-        val visible = barTrailingTabsFor(coachEnabled = false)
-        assertFalse("coach tab must not be drawn", visible.any { it.dest == Destination.Coach })
-        assertEquals(
-            "only Coach may be removed",
-            barTrailingTabs.filterNot { it.dest == Destination.Coach },
-            visible,
-        )
-    }
-
-    @Test
-    fun `sleep survives the filter`() {
-        // A filter written against the wrong predicate (index, label, icon) could empty the list and still
-        // satisfy "coach is absent". Pin a survivor so removal has to be specific.
-        assertTrue(barTrailingTabsFor(coachEnabled = false).any { it.dest == Destination.Sleep })
-    }
-
 }
 
 /**
@@ -59,9 +43,9 @@ class CoachEnabledPrefDefaultTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
 
     @Test
-    fun `an install that never touched the toggle has coach enabled`() {
+    fun `an install that never touched the toggle has coach disabled`() {
         NoopPrefs.of(context).edit().remove(NoopPrefs.KEY_COACH_ENABLED).commit()
-        assertTrue("unset must read as ON, or upgrades lose the tab", NoopPrefs.coachEnabled(context))
+        assertFalse("Selfband ships Coach off", NoopPrefs.coachEnabled(context))
     }
 
     @Test
