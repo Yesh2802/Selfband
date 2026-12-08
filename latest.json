@@ -1,7 +1,7 @@
 {
-  "versionCode": 7,
-  "versionName": "1.4.2",
-  "apk": "Selfband-1.4.2.apk",
-  "sha256": "e47e271b42d9cf8740a68bf4a16ab4556230ef59cb5ac8246e6575683e42d737",
-  "notes": "Install update button on the App updates screen"
+  "versionCode": 8,
+  "versionName": "1.4.3",
+  "apk": "Selfband-1.4.3.apk",
+  "sha256": "e4f3afc098ab643eb60126e4f0681b4e434203c7ea2e0321a35789a63d36a50e",
+  "notes": "Setup asks to keep Selfband running; battery-friendly update checks"
 }
