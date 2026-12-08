@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "1.4.1",
-  "apk": "Selfband-1.4.1.apk",
-  "sha256": "c5606957d9ea9223b4322cceb8cd062b029d2e6280e83b79a9d05c0ec821bf82",
-  "notes": "Clearer scores: Recovery and Sleep names, plain-English meaning under each score, Effort explained"
+  "versionCode": 7,
+  "versionName": "1.4.2",
+  "apk": "Selfband-1.4.2.apk",
+  "sha256": "e47e271b42d9cf8740a68bf4a16ab4556230ef59cb5ac8246e6575683e42d737",
+  "notes": "Install update button on the App updates screen"
 }
