@@ -1,7 +1,7 @@
 {
-  "versionCode": 9,
-  "versionName": "1.4.4",
-  "apk": "Selfband-1.4.4.apk",
-  "sha256": "6eda52fc827088667317ab8a84c6297ef3f7841aa57aa408d6dacb817f6639eb",
-  "notes": "Finds new versions straight after they are published"
+  "versionCode": 10,
+  "versionName": "1.5.0",
+  "apk": "Selfband-1.5.0.apk",
+  "sha256": "d51b052897c7d3c51cea0b46e19c13f46826a96dced31979311813e8b3b107b8",
+  "notes": "Installs past Play Protect; new private signing key (uninstall the old version once)"
 }
