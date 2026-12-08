@@ -1,7 +1,7 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4.0",
-  "apk": "Selfband-1.4.0.apk",
-  "sha256": "cf975919452d401c0fdd5d12a5cbed0041ed81be85b7d607664000449bfc90ab",
-  "notes": "Cleaner Sleep tab with swipe between nights, new Activity tab with 7/30/90-day charts"
+  "versionCode": 6,
+  "versionName": "1.4.1",
+  "apk": "Selfband-1.4.1.apk",
+  "sha256": "c5606957d9ea9223b4322cceb8cd062b029d2e6280e83b79a9d05c0ec821bf82",
+  "notes": "Clearer scores: Recovery and Sleep names, plain-English meaning under each score, Effort explained"
 }
