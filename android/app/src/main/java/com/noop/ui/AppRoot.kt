@@ -182,6 +182,8 @@ internal enum class Destination(
     // name fits. Route id stays "smart_alarm" (display string only).
     SmartAlarm("smart_alarm", R.string.nav_alarms, Icons.Filled.Alarm),
     Devices("devices", R.string.nav_devices, Icons.Filled.Sensors),
+    // Selfband: the heartbeat tester (live HR, connection checklist, pulse comparison).
+    StrapCheck("strap_check", R.string.nav_strap_check, Icons.Filled.MonitorHeart),
     // The plain 4.0 vs 5.0/MG capability grid — what NOOP reads live off each strap vs import-only.
     NoopLimitations("noop_limitations", R.string.nav_noop_limitations, Icons.AutoMirrored.Filled.Rule),
     DataSources("data_sources", R.string.nav_data_sources, Icons.Filled.Storage),
@@ -246,7 +248,7 @@ internal val drawerGroups: List<DrawerGroup> = listOf(
         Destination.Stress, Destination.Hydration, Destination.Rhythm,
     ), defaultExpanded = true),
     DrawerGroup("Device", R.string.more_group_device, listOf(
-        Destination.Devices, Destination.SmartAlarm, Destination.Notifications,
+        Destination.StrapCheck, Destination.Devices, Destination.SmartAlarm, Destination.Notifications,
         Destination.PowerSaving, Destination.DataSources, Destination.BackupSync,
         Destination.Settings,
     ), defaultExpanded = true),
@@ -760,6 +762,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     )
                 }
                 composable(Destination.DataSources.route) { DataSourcesScreen(viewModel) }
+                composable(Destination.StrapCheck.route) { StrapCheckScreen(viewModel) }
                 composable(Destination.NoopLimitations.route) { NoopLimitationsScreen() }
                 composable(Destination.BackupSync.route) { BackupSyncScreen() }
                 composable(Destination.Notifications.route) { NotificationsSettingsScreen(viewModel) }
@@ -1256,6 +1259,7 @@ private data class QuickAction(@StringRes val titleRes: Int, val icon: ImageVect
 /** The quick actions on the gold centre FAB, each routing to an existing destination. Live HR leads
  *  — it moved off the bottom bar (so the FAB no longer overlaps a tab) but stays one tap away here. */
 private val quickActions: List<QuickAction> = listOf(
+    QuickAction(R.string.nav_strap_check, Destination.StrapCheck.icon, Destination.StrapCheck.route),
     QuickAction(R.string.action_live_hr, Destination.Live.icon, Destination.Live.route),
     QuickAction(R.string.action_start_workout, Icons.Filled.FitnessCenter, Destination.Workouts.route),
     QuickAction(R.string.action_log_journal, Icons.Filled.Edit, Destination.Insights.route),
