@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.automirrored.filled.Rule
@@ -184,6 +185,8 @@ internal enum class Destination(
     Devices("devices", R.string.nav_devices, Icons.Filled.Sensors),
     // Selfband: the heartbeat tester (live HR, connection checklist, pulse comparison).
     StrapCheck("strap_check", R.string.nav_strap_check, Icons.Filled.MonitorHeart),
+    // Selfband: the self-updater's status, auto-update switch and "Check now".
+    AppUpdates("app_updates", R.string.nav_app_updates, Icons.Filled.SystemUpdate),
     // The plain 4.0 vs 5.0/MG capability grid — what NOOP reads live off each strap vs import-only.
     NoopLimitations("noop_limitations", R.string.nav_noop_limitations, Icons.AutoMirrored.Filled.Rule),
     DataSources("data_sources", R.string.nav_data_sources, Icons.Filled.Storage),
@@ -250,7 +253,7 @@ internal val drawerGroups: List<DrawerGroup> = listOf(
     DrawerGroup("Device", R.string.more_group_device, listOf(
         Destination.StrapCheck, Destination.Devices, Destination.SmartAlarm, Destination.Notifications,
         Destination.PowerSaving, Destination.DataSources, Destination.BackupSync,
-        Destination.Settings,
+        Destination.AppUpdates, Destination.Settings,
     ), defaultExpanded = true),
 )
 
@@ -763,6 +766,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 }
                 composable(Destination.DataSources.route) { DataSourcesScreen(viewModel) }
                 composable(Destination.StrapCheck.route) { StrapCheckScreen(viewModel) }
+                composable(Destination.AppUpdates.route) { AppUpdatesScreen() }
                 composable(Destination.NoopLimitations.route) { NoopLimitationsScreen() }
                 composable(Destination.BackupSync.route) { BackupSyncScreen() }
                 composable(Destination.Notifications.route) { NotificationsSettingsScreen(viewModel) }

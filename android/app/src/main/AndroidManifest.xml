@@ -56,6 +56,9 @@
     <!-- Android 13+ (API 33+): the ongoing "strap connected" notification is user-dismissable and
          must be granted at runtime. Requested in MainActivity alongside the BLE permissions. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Selfband self-updater: install its own newer APK; silent where Android 12+ allows it. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- Optional call alerts. Requested only when the user enables "Phone calls"; NOOP does not
          request READ_CALL_LOG and never reads incoming numbers, contacts, or call history. -->
@@ -382,6 +385,17 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Selfband self-updater: install results, and the "updated" notice in the new version. -->
+        <receiver
+            android:name="com.noop.update.UpdateInstallReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.noop.update.UpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

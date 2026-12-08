@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noop.ui.AccentPrefs
+import com.noop.ui.AppUpdatesScreen
 import com.noop.ui.NoopTheme
 import com.noop.ui.PulseUi
 import com.noop.ui.StrapCheckContent
@@ -28,9 +29,11 @@ class StrapCheckShots {
 
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun render(name: String, ui: StrapCheckUi) {
+    private fun render(name: String, ui: StrapCheckUi) = renderAny(name) { StrapCheckContent(ui) }
+
+    private fun renderAny(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
         AccentPrefs.load(rule.activity)
-        rule.setContent { NoopTheme { StrapCheckContent(ui) } }
+        rule.setContent { NoopTheme { content() } }
         rule.mainClock.autoAdvance = false
         rule.mainClock.advanceTimeBy(1_500)
         var bmp: Bitmap? = null
@@ -77,5 +80,11 @@ class StrapCheckShots {
                 batteryPct = null, charging = null, hrvMs = null, syncAgoMin = 40, pulse = PulseUi.Idle,
             ),
         )
+    }
+
+    @Test
+    fun appUpdates() {
+        assumeTrue(System.getenv("SELFBAND_SCREENSHOTS") == "1")
+        renderAny("12_app_updates") { AppUpdatesScreen() }
     }
 }
