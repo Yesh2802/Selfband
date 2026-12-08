@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +33,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.R
+import com.noop.analytics.StrainScorer
+import java.time.ZoneId
 import com.noop.data.DailyMetric
 import com.noop.data.WorkoutRow
 import java.time.LocalDate
@@ -46,34 +50,88 @@ fun ActivityHubScreen(vm: AppViewModel, onOpenWorkouts: () -> Unit) {
     val today by vm.today.collectAsStateWithLifecycle()
     val days by vm.recentDays.collectAsStateWithLifecycle()
     val workouts by vm.workouts.collectAsStateWithLifecycle()
+    val activeDayCycle by vm.activeDayCycle.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.loadWorkouts() }
     val scale = remember { UnitPrefs.effortScale(context) }
+    val todayRow = today ?: days.lastOrNull()?.takeIf { it.day == LocalDate.now().toString() }
+    // The same live Effort Today's ring shows (same start, same samples, same scorer), so the two tabs
+    // cannot show different numbers for today.
+    var live by remember { mutableStateOf<EffortExplain.Live?>(null) }
+    LaunchedEffect(days, activeDayCycle) {
+        val zone = ZoneId.systemDefault()
+        val now = System.currentTimeMillis() / 1000
+        val start = activeDayCycleStart(
+            mode = NoopPrefs.dayCycleMode(context),
+            confirmedOrSyntheticOnset = activeDayCycle?.onsetTs,
+            calendarStart = LocalDate.now().atStartOfDay(zone).toEpochSecond(),
+        )
+        val hr = runCatching { vm.repo.hrSamplesUnion(vm.activeStrapId, start, now) }.getOrDefault(emptyList())
+        val profile = ProfileStore.from(context)
+        live = EffortExplain.live(
+            hr = hr,
+            maxHr = EffortExplain.maxHr(profile),
+            restingHr = todayRow?.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR,
+            method = NoopPrefs.effortMethod(context),
+            sex = profile.sex,
+        )
+    }
+    // Steps by the Today tile's rule: the strap's own count, else imported steps, else the on-phone
+    // estimate (marked "est."), so both tabs show the same figure.
+    var importedSteps by remember { mutableStateOf<Int?>(null) }
+    var estimatedSteps by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(days) {
+        val key = LocalDate.now().toString()
+        importedSteps = runCatching {
+            stepsForDay(
+                vm.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31"),
+                vm.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31"),
+                key,
+            )
+        }.getOrNull()
+        estimatedSteps = runCatching {
+            vm.repo.resolvedSeries("steps_est", "my-whoop", "0000-00-00", "9999-99-99", strapDeviceId = vm.activeStrapId)
+                .values.firstOrNull { it.first == key }?.second?.let { Math.round(it).toInt() }
+        }.getOrNull()
+    }
+    val stepsMeasured = todayRow?.steps ?: importedSteps
     ActivityHubContent(
-        today = today ?: days.lastOrNull()?.takeIf { it.day == LocalDate.now().toString() },
+        steps = stepsMeasured ?: estimatedSteps,
+        stepsEstimated = stepsMeasured == null && estimatedSteps != null,
+        today = todayRow,
         days = days,
         workouts = workouts,
         scale = scale,
         onOpenWorkouts = onOpenWorkouts,
+        liveEffort = live,
     )
 }
 
 @Composable
 internal fun ActivityHubContent(
     today: DailyMetric?,
+    steps: Int?,
+    stepsEstimated: Boolean,
     days: List<DailyMetric>,
     workouts: List<WorkoutRow>,
     scale: EffortScale,
     onOpenWorkouts: () -> Unit,
     todayDate: LocalDate = LocalDate.now(),
+    liveEffort: EffortExplain.Live? = null,
 ) {
-    val effortByDay = remember(days) { ActivityHub.series(days) { it.strain } }
+    val todayEffort = StrainScorer.effectiveEffort(live = liveEffort?.effort, stored = today?.strain)
+    val effortByDay = remember(days, todayEffort, todayDate) {
+        ActivityHub.series(days) { it.strain }.let { m ->
+            if (todayEffort != null) m + (todayDate to todayEffort) else m
+        }
+    }
     val stepsByDay = remember(days) { ActivityHub.series(days) { it.steps?.toDouble() } }
     ScreenScaffold(
         title = stringResource(R.string.nav_activity),
         subtitle = stringResource(R.string.activity_subtitle),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap)) {
-            TodayActivityCard(today, scale)
+            TodayActivityCard(today, todayEffort, liveEffort?.raisedMinutes, steps, stepsEstimated, scale)
+            EffortExplainerCard()
             RangeChart(
                 title = stringResource(R.string.activity_effort),
                 values = effortByDay,
@@ -124,17 +182,29 @@ internal fun ActivityHubContent(
 }
 
 @Composable
-private fun TodayActivityCard(today: DailyMetric?, scale: EffortScale) {
+private fun TodayActivityCard(
+    today: DailyMetric?,
+    effort: Double?,
+    raisedMinutes: Int?,
+    steps: Int?,
+    stepsEstimated: Boolean,
+    scale: EffortScale,
+) {
     NoopCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val effort = today?.strain
             GlowRing(
                 fraction = ((effort ?: 0.0) / 100.0).toFloat(),
-                value = effort ?: 0.0,
+                value = UnitFormatter.effortValue(effort ?: 0.0, scale),
                 color = Palette.effortColor,
                 diameter = 112.dp,
                 lineWidth = 11.dp,
-                format = { if (effort == null) "–" else UnitFormatter.effortDisplay(it, scale) },
+                format = {
+                    when {
+                        effort == null -> "–"
+                        scale == EffortScale.WHOOP -> String.format(java.util.Locale.getDefault(), "%.1f", it)
+                        else -> it.toInt().toString()
+                    }
+                },
             )
             Spacer(Modifier.width(Metrics.space18))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Metrics.space10)) {
@@ -142,15 +212,44 @@ private fun TodayActivityCard(today: DailyMetric?, scale: EffortScale) {
                     stringResource(R.string.activity_today_effort).uppercase(),
                     style = NoopType.overline, color = Palette.textSecondary,
                 )
+                if (effort != null) {
+                    Column {
+                        Text(
+                            stringResource(EffortExplain.band(effort).label),
+                            style = NoopType.headline, color = Palette.effortColor,
+                        )
+                        if (raisedMinutes != null) {
+                            Text(
+                                stringResource(R.string.activity_raised_minutes, raisedMinutes),
+                                style = NoopType.footnote, color = Palette.textTertiary,
+                            )
+                        }
+                    }
+                }
                 Figure(
-                    stringResource(R.string.activity_steps),
-                    today?.steps?.let { "%,d".format(it) } ?: "–",
+                    stringResource(if (stepsEstimated) R.string.activity_steps_estimated else R.string.activity_steps),
+                    steps?.let { "%,d".format(it) } ?: "–",
                 )
                 Figure(
                     stringResource(R.string.activity_calories),
                     today?.activeKcalEst?.let { "${it.roundToInt()} kcal" } ?: "–",
                 )
             }
+        }
+    }
+}
+
+/** What the Effort number means, in plain words, with the band edges spelled out. */
+@Composable
+private fun EffortExplainerCard() {
+    NoopCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
+            Text(
+                stringResource(R.string.activity_effort_what_title),
+                style = NoopType.subhead.copy(fontWeight = FontWeight.SemiBold), color = Palette.textPrimary,
+            )
+            Text(stringResource(R.string.activity_effort_what_body), style = NoopType.footnote, color = Palette.textSecondary)
+            Text(stringResource(R.string.activity_effort_bands), style = NoopType.footnote, color = Palette.textTertiary)
         }
     }
 }

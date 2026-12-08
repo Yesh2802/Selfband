@@ -1022,9 +1022,10 @@ fun TodayScreen(
     // `minReadings`, so before there's enough HR the gauge falls back to the stored value and never shows a
     // fabricated number. Any past day → null (the gauge uses the stored strain). Keyed on the same inputs
     // as the day-scoped loads so it reloads as the selector moves and as a sync/import grows the HR window.
-    var liveTodayStrain by remember { mutableStateOf<Double?>(null) }
+    var liveTodayEffort by remember { mutableStateOf<EffortExplain.Live?>(null) }
+    val liveTodayStrain = liveTodayEffort?.effort
     LaunchedEffect(days, selectedDayKey, selectedDayOffset, activeDayCycle, dayCycleMode) {
-        liveTodayStrain = if (selectedDayOffset == 0) {
+        liveTodayEffort = if (selectedDayOffset == 0) {
             val zone = ZoneId.systemDefault()
             val now = System.currentTimeMillis() / 1000
             val start = activeDayCycleStart(
@@ -1039,13 +1040,11 @@ fun TodayScreen(
             val todayHr = runCatching { viewModel.repo.hrSamplesUnion(viewModel.activeStrapId, start, now) }
                 .getOrDefault(emptyList())
             // effMaxHR resolution matches AnalyticsEngine: manual HR-max override first, else Tanaka from age.
-            val effMaxHR = profileStore.hrMaxOverride.takeIf { it > 0 }?.toDouble()
-                ?: if (profileStore.age > 0) StrainScorer.tanakaHRmax(profileStore.age.toDouble()) else null
             val restingHr = displayMetric?.restingHr?.toDouble() ?: StrainScorer.defaultRestingHR
-            StrainScorer.strain(
+            EffortExplain.live(
                 hr = todayHr,
-                maxHR = effMaxHR,
-                restingHR = restingHr,
+                maxHr = EffortExplain.maxHr(profileStore),
+                restingHr = restingHr,
                 method = NoopPrefs.effortMethod(context),
                 sex = profileStore.sex,
             )
@@ -1711,6 +1710,7 @@ fun TodayScreen(
                                     lastScoredCharge = lastScoredCharge,
                                     effortScale = effortScale,
                                     liveTodayStrain = if (selectedDayOffset == 0) liveTodayStrain else null,
+                                    effortMinutes = if (selectedDayOffset == 0) liveTodayEffort?.raisedMinutes else null,
                                     heroSourceLabel = heroSourceLabel,
                                     onScoreInfo = openGuide,
                                     onChargeTap = { showChargeBreakdown = true },
@@ -2996,6 +2996,8 @@ private fun ScoreHeroRow(
     lastScoredCharge: LastCharge? = null,
     effortScale: EffortScale,
     liveTodayStrain: Double? = null,
+    // Selfband: minutes with the heart rate raised today, shown beside the Effort band word.
+    effortMinutes: Int? = null,
     // One card-level provenance label derived from the three REAL per-metric merge winners upstream.
     heroSourceLabel: String? = null,
     onScoreInfo: (ScoreSection) -> Unit,
@@ -3075,6 +3077,8 @@ private fun ScoreHeroRow(
                     domain = DomainTheme.Charge,
                     onInfo = { onScoreInfo(ScoreSection.CHARGE) },
                     onRingTap = onChargeTap,
+                    // Selfband: what the number means for today, in words.
+                    caption = recovery?.let { uiString(EffortExplain.recoveryAdvice(it)) },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         // #802: when today has no Charge yet but a prior night's value is carried, draw a
@@ -3123,6 +3127,11 @@ private fun ScoreHeroRow(
                     domain = DomainTheme.Effort,
                     onInfo = { onScoreInfo(ScoreSection.EFFORT) },
                     onRingTap = effortRingTap,
+                    // Selfband: "Light · 6 min raised" so the number reads as an amount of activity.
+                    caption = strain?.let { e ->
+                        val band = uiString(EffortExplain.band(e).label)
+                        if (effortMinutes != null) uiString(R.string.effort_caption_minutes, band, effortMinutes) else band
+                    },
                     ringTapLabel = uiString(
                         R.string.today_action_open_detail,
                         uiString(R.string.today_metric_effort),
@@ -3166,7 +3175,7 @@ private fun ScoreHeroRow(
                         caption = if (restPendingSync) {
                             uiString(R.string.l10n_today_screen_pending_sync_cbe01f9e)
                         } else {
-                            null
+                            restScore?.let { sleepScoreWord(it) }
                         },
                     ) {
                         Box(contentAlignment = Alignment.Center) {
