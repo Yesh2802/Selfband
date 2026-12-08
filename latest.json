@@ -1,0 +1,7 @@
+{
+  "versionCode": 4,
+  "versionName": "1.3.0",
+  "apk": "Selfband-1.3.0.apk",
+  "sha256": "8ffa136cb15e98c7596512bff5aafd61579089d92bedbfc19210cdb1f66a345a",
+  "notes": "Self-updater: Selfband now keeps itself up to date."
+}
