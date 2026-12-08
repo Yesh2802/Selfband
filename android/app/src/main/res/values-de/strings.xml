@@ -2996,4 +2996,13 @@
     <string name="update_status_permission">Version %1$s ist heruntergeladen. Android braucht zuerst dein OK: Tippe auf Installation erlauben, aktiviere Dieser Quelle vertrauen und komm zurück.</string>
     <string name="update_allow_installs">Installation erlauben</string>
     <string name="update_install_now">Update installieren</string>
+    <string name="onboarding_background_title">Selfband aktiv lassen</string>
+    <string name="onboarding_background_subtitle">Android schließt Apps im Hintergrund, um Akku zu sparen. Schließt es Selfband nachts, gehen Schlaf und Erholung dieser Nacht verloren.</string>
+    <string name="onboarding_background_light_title">Selfband tut dadurch nicht mehr</string>
+    <string name="onboarding_background_light_body">Das verhindert nur, dass Android Selfband schließt. Die App macht in beiden Fällen dieselbe leichte Arbeit: eine ruhige Bluetooth-Verbindung zum Band und kurze Synchronisierungen.</string>
+    <string name="onboarding_background_point_sync">Der Verlauf wird in kurzen Schüben synchronisiert, nicht dauerhaft.</string>
+    <string name="onboarding_background_point_hrv">Kontinuierliche HRV, die aufwendigste Option, bleibt aus, bis du sie einschaltest.</string>
+    <string name="onboarding_background_point_updates">Update-Prüfungen laufen alle 6 Stunden und warten, solange der Handy-Akku schwach ist.</string>
+    <string name="onboarding_background_point_dialog">Android fragt, ob Selfband immer im Hintergrund laufen darf, und warnt eventuell vor Akkuverbrauch. Das ist der Standardtext für jede App. Tippe auf Zulassen.</string>
+    <string name="keep_alive_needed_generic">Android kann Hintergrund-Apps beenden, um Akku zu sparen. Dann fehlen Selfband eventuell Schlaf- und Erholungsdaten der Nacht. Tippe auf Zulassen. Das erzeugt keine zusätzliche Arbeit, es verhindert nur, dass Android die nächtliche Synchronisierung abbricht.</string>
 </resources>

@@ -152,11 +152,18 @@ object SelfUpdater {
     fun ensureScheduled(ctx: Context) {
         if (!autoUpdate(ctx)) return
         val request = PeriodicWorkRequestBuilder<SelfUpdateWorker>(INTERVAL_HOURS, TimeUnit.HOURS)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            // Waits for a connection and for the phone's battery not to be low, so update checks never
+            // run when the battery is already struggling.
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .setRequiresBatteryNotLow(true)
+                    .build(),
+            )
             .build()
         runCatching {
             WorkManager.getInstance(ctx.applicationContext)
-                .enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+                .enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
     }
 

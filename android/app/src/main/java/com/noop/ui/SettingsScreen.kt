@@ -2397,7 +2397,9 @@ fun SettingsScreen(
                 // gets corrupted once the condition flips. The gate is one string comparison; the work
                 // worth avoiding sits inside the body regardless.
                 val aggressiveVendor = remember { com.noop.ble.BackgroundHealth.isAggressiveVendor() }
-                if (backgroundConnection && aggressiveVendor) {
+                // Selfband: offered on every phone while the exemption is missing, not only on the vendors
+                // known to kill apps; stock Android's Doze also defers the overnight work.
+                if (backgroundConnection) {
                     // Re-read the LIVE exempt state on every ON_RESUME. This is what makes the row vanish
                     // the moment the user returns from the grant dialog — and reappear if they later
                     // revoke it in system settings. Reading it plainly in composition wouldn't recompose
@@ -2439,10 +2441,11 @@ fun SettingsScreen(
                                 // phone that isn't one of these, so the generic "some phones" wording had
                                 // no reachable caller.
                                 Text(
-                                    uiString(
-                                        R.string.keep_alive_needed_vendor,
-                                        android.os.Build.MANUFACTURER,
-                                    ),
+                                    if (aggressiveVendor) {
+                                        uiString(R.string.keep_alive_needed_vendor, android.os.Build.MANUFACTURER)
+                                    } else {
+                                        uiString(R.string.keep_alive_needed_generic)
+                                    },
                                     style = NoopType.footnote,
                                     color = Palette.textTertiary,
                                 )

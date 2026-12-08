@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoGraph
+import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
@@ -124,6 +125,10 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
     val notifAdvanceLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { pageIndex++ }
+    // Android's "Let app always run in background?" dialog; we move on whatever the answer.
+    val backgroundAdvanceLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { pageIndex++ }
 
     fun advance() {
         when (page) {
@@ -142,6 +147,16 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                     PackageManager.PERMISSION_GRANTED
                 if (needsNotif) { notifAdvanceLauncher.launch(Manifest.permission.POST_NOTIFICATIONS); return }
+            }
+            OnboardingPage.Background -> {
+                if (!com.noop.ble.BackgroundHealth.isBatteryExempt(context)) {
+                    val launched = runCatching {
+                        backgroundAdvanceLauncher.launch(com.noop.ble.BackgroundHealth.batteryExemptionIntent(context))
+                    }.isSuccess || runCatching {
+                        backgroundAdvanceLauncher.launch(com.noop.ble.BackgroundHealth.appBatterySettingsIntent(context))
+                    }.isSuccess
+                    if (launched) return
+                }
             }
             else -> {}
         }
@@ -191,6 +206,7 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                     OnboardingPage.Profile -> ProfileStep()
                     OnboardingPage.Import -> ImportStep(viewModel)
                     OnboardingPage.Notifications -> NotificationsStep()
+                    OnboardingPage.Background -> BackgroundStep()
                     OnboardingPage.Appearance -> AppearanceStep()
                     OnboardingPage.Done -> DoneStep()
                 }
@@ -229,6 +245,8 @@ private enum class OnboardingPage(val ctaRes: Int) {
     Profile(R.string.onboarding_cta_save_continue),
     Import(R.string.onboarding_cta_continue),
     Notifications(R.string.onboarding_cta_continue),
+    // Selfband: ask to be left running in the background (battery optimisation exemption).
+    Background(R.string.onboarding_cta_continue),
     Appearance(R.string.onboarding_cta_continue),
     Done(R.string.onboarding_cta_enter);
 }
@@ -954,6 +972,50 @@ private fun NotificationsStep() {
             )
             Checkline(uiString(R.string.onboarding_notifications_alerts))
             Checkline(uiString(R.string.onboarding_notifications_permission))
+        }
+    }
+}
+
+/**
+ * Selfband: why the app asks to run in the background, and what that costs. The exemption only stops
+ * Android closing the app overnight; it adds no work. The request itself is raised as the user leaves
+ * this step, never on top of it.
+ */
+@Composable
+private fun BackgroundStep() {
+    val context = LocalContext.current
+    val oemAutostart = remember {
+        if (com.noop.ble.BackgroundHealth.isAggressiveVendor()) com.noop.ble.BackgroundHealth.oemAutostartIntent(context) else null
+    }
+    StepShell(
+        title = uiString(R.string.onboarding_background_title),
+        subtitle = uiString(R.string.onboarding_background_subtitle),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            IconBadge(icon = Icons.Filled.BatteryChargingFull, tint = Palette.statusPositive, size = 86)
+            InfoCard(
+                icon = Icons.Filled.Bluetooth,
+                tint = Palette.accent,
+                title = uiString(R.string.onboarding_background_light_title),
+                message = uiString(R.string.onboarding_background_light_body),
+            )
+            Checkline(uiString(R.string.onboarding_background_point_sync))
+            Checkline(uiString(R.string.onboarding_background_point_hrv))
+            Checkline(uiString(R.string.onboarding_background_point_updates))
+            Checkline(uiString(R.string.onboarding_background_point_dialog))
+            if (oemAutostart != null) {
+                Text(
+                    uiString(R.string.l10n_settings_screen_some_phones_also_need_auto_start_79b7147b),
+                    style = NoopType.footnote,
+                    color = Palette.accent,
+                    modifier = Modifier.clickable { runCatching { context.startActivity(oemAutostart) } }
+                        .padding(vertical = Metrics.space8),
+                )
+            }
         }
     }
 }

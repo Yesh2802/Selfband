@@ -1657,7 +1657,7 @@
     <string name="l10n_settings_screen_import_4834caf8">Import…</string>
     <string name="l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae">Importing overwrites everything currently on this phone. Your old data is kept in a side file just in case. NOOP needs a relaunch for an import to take effect. Export CSV writes a WHOOP-format zip of your days, sleeps, workouts and journal that re-imports into NOOP on Android or Mac. On-device computed rows are marked APPROXIMATE in its Source column; the .noopbak backup stays the lossless restore path.</string>
     <string name="l10n_settings_screen_keep_connected_in_the_background_44499d45">Keep connected in the background</string>
-    <string name="l10n_settings_screen_keep_noop_alive_overnight_e43b2fba">Keep NOOP alive overnight</string>
+    <string name="l10n_settings_screen_keep_noop_alive_overnight_e43b2fba">Keep Selfband running overnight</string>
     <string name="l10n_settings_screen_allow_3ad0e369">Allow</string>
     <string name="l10n_settings_screen_keep_screen_on_during_a_workout_42d27284">Keep screen on during a workout</string>
     <string name="l10n_settings_screen_keeps_streaming_from_your_strap_with_d31b4af9">Keeps streaming from your strap with an ongoing notification, even after you close NOOP. Turn off to disconnect when the app is closed.</string>
@@ -3012,4 +3012,13 @@
     <string name="update_status_permission">Version %1$s is downloaded. Android needs your OK first: tap Allow installs, switch on Allow from this source, then come back.</string>
     <string name="update_allow_installs">Allow installs</string>
     <string name="update_install_now">Install update</string>
+    <string name="onboarding_background_title">Keep Selfband running</string>
+    <string name="onboarding_background_subtitle">Android closes apps in the background to save battery. If it closes Selfband at night, your sleep and recovery for that night are lost.</string>
+    <string name="onboarding_background_light_title">It doesn\'t make Selfband do more</string>
+    <string name="onboarding_background_light_body">Allowing this only stops Android closing Selfband. The app does the same light work either way: a quiet Bluetooth link to the strap and short sync bursts.</string>
+    <string name="onboarding_background_point_sync">History syncs in short bursts, not a constant stream.</string>
+    <string name="onboarding_background_point_hrv">Continuous HRV, the heaviest option, stays off unless you turn it on.</string>
+    <string name="onboarding_background_point_updates">Update checks run every 6 hours and wait while your phone battery is low.</string>
+    <string name="onboarding_background_point_dialog">Android will ask to let Selfband always run in the background and may warn about battery. That is its standard wording for any app. Tap Allow.</string>
+    <string name="keep_alive_needed_generic">Android can stop background apps to save battery, which can make Selfband miss overnight sleep and recovery data. Tap Allow to keep it running. It adds no extra work; it only stops Android cutting the overnight sync short.</string>
 </resources>
